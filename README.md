@@ -28,7 +28,7 @@ No frameworks, no build step, no backend. Open `index.html` and it runs.
 | UI/UX: responsive desktop/tablet/mobile, loading + empty states, toasts, destructive confirmations | `css/*.css`, `js/ui.js`, skeleton in `index.html` |
 | Tech restrictions: HTML5, CSS3, vanilla ES6+, localStorage, Git | Classic scripts, no framework/bundler, `stockflow.v1` key, Git history |
 | AI policy: 5+ prompts, used code, modifications, testing, incorrect suggestion | `AI_USAGE.md` (8 prompts) |
-| Submission: repo, live link, README, AI_USAGE, screenshots | Live link above, 7 screenshots in `screenshots/` |
+| Submission: repo, live link, README, AI_USAGE, screenshots | Live link above, 8 screenshots in `screenshots/` |
 | Bonus: smart low-stock alerts, CSV export, CSV import, dark mode | `js/csv.js`, `js/products.js`, `js/inventory.js`, `js/orders.js`, `js/app.js` |
 
 ---
@@ -270,6 +270,8 @@ Fields containing commas, quotes or newlines must be wrapped in double quotes, w
 
 Every row is validated through the same `Store.addProduct` rules as the form. Valid rows import even when other rows fail, and the result dialog lists each skipped line with the reason.
 
+![CSV import result](screenshots/csv-import-result.png)
+
 ---
 
 ## Screenshots
@@ -277,6 +279,10 @@ Every row is validated through the same `Store.addProduct` rules as the form. Va
 **Products — desktop, light**
 
 ![Products](screenshots/products-desktop-light.png)
+
+**CSV product import result**
+
+![CSV import](screenshots/csv-import-result.png)
 
 **Inventory + stock history — desktop, dark**
 
