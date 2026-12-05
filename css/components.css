@@ -1415,6 +1415,68 @@ body.modal-open {
   font-variant-numeric: tabular-nums;
 }
 
+/* --------------------------------------------------------- csv import */
+
+.import-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.import-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.import-summary span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.import-summary strong {
+  font-size: 20px;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.import-failures ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.import-failures li {
+  display: grid;
+  grid-template-columns: 64px 110px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.import-failures li strong {
+  font-size: 11.5px;
+}
+
+@media (max-width: 520px) {
+  .import-failures li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
 /* ---------------------------------------------------------------- toast */
 
 .toast-stack {

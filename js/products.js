@@ -107,8 +107,14 @@
             <h1>Products</h1>
             <p>Manage the catalogue, pricing and stock thresholds.</p>
           </div>
-          <button class="btn primary" type="button" data-act="add">${UI.icon('plus', 16)} Add product</button>
+          <div class="head-actions">
+            <button class="btn ghost" type="button" data-act="export">${UI.icon('download', 16)} Export CSV</button>
+            <button class="btn ghost" type="button" data-act="import">${UI.icon('upload', 16)} Import CSV</button>
+            <button class="btn primary" type="button" data-act="add">${UI.icon('plus', 16)} Add product</button>
+          </div>
         </div>
+
+        <input type="file" id="product-import" accept=".csv,text/csv" hidden>
 
         <div class="toolbar card">
           <label class="search-field" for="p-search">
@@ -240,6 +246,118 @@
     else UI.toast(result.error, 'error');
   }
 
+  /* ------------------------------------------------------------ csv I/O */
+
+  const CSV_HEADERS = ['Product Name', 'SKU', 'Category', 'Price', 'Stock', 'Low Stock Threshold'];
+
+  function csvRow(product) {
+    return {
+      'Product Name': product.name,
+      'SKU': product.sku,
+      'Category': product.category,
+      'Price': product.price,
+      'Stock': product.stock,
+      'Low Stock Threshold': product.lowStockThreshold
+    };
+  }
+
+  function exportProducts() {
+    const rows = Store.getState().products.map(csvRow);
+    if (!rows.length) {
+      UI.toast('There are no products to export.', 'error');
+      return;
+    }
+    CSV.download(`stockflow-products-${CSV.stamp()}.csv`, CSV.toCsv(CSV_HEADERS, rows));
+    UI.toast(`Exported ${rows.length} product${rows.length === 1 ? '' : 's'} to CSV.`);
+  }
+
+  function pick(row, keys) {
+    for (const key of keys) {
+      if (row[key] !== undefined && row[key] !== '') return row[key];
+    }
+    return '';
+  }
+
+  function importProducts(file) {
+    const reader = new FileReader();
+    reader.onload = () => runImport(String(reader.result || ''), file.name);
+    reader.onerror = () => UI.toast('Could not read that file.', 'error');
+    reader.readAsText(file);
+  }
+
+  function runImport(text, filename) {
+    const { headers, rows } = CSV.parse(text);
+    if (!headers.length || !rows.length) {
+      UI.toast('That CSV has no data rows to import.', 'error');
+      return;
+    }
+    if (!headers.includes('sku') || !headers.includes('product_name')) {
+      UI.toast('CSV needs at least "Product Name" and "SKU" columns.', 'error');
+      return;
+    }
+
+    const failures = [];
+    let created = 0;
+
+    rows.forEach((row, index) => {
+      const line = index + 2; /* +1 header, +1 for 1-based lines */
+      const stock = pick(row, ['stock', 'quantity', 'stock_quantity']);
+      const threshold = pick(row, ['low_stock_threshold', 'lowstockthreshold', 'threshold']);
+      const data = {
+        name: pick(row, ['product_name', 'name', 'product']),
+        sku: pick(row, ['sku', 'code']),
+        category: pick(row, ['category']),
+        price: pick(row, ['price', 'unit_price']),
+        stock: stock === '' ? -1 : Number(stock),
+        lowStockThreshold: threshold === '' ? -1 : Number(threshold)
+      };
+
+      const result = Store.addProduct(data);
+      if (result.ok) {
+        created += 1;
+      } else {
+        const detail = result.errors ? Object.values(result.errors)[0] : result.error;
+        failures.push({ line, sku: data.sku || '—', message: detail });
+      }
+    });
+
+    showImportResult({ filename, created, failures, total: rows.length });
+  }
+
+  function showImportResult(result) {
+    const failureRows = result.failures.map((f) => `
+      <li>
+        <span class="mono subtle">Line ${f.line}</span>
+        <strong class="mono">${Utils.escapeHtml(f.sku)}</strong>
+        <span>${Utils.escapeHtml(f.message)}</span>
+      </li>`).join('');
+
+    UI.openModal({
+      title: result.created ? 'Import finished' : 'Nothing imported',
+      subtitle: result.filename ? `From ${result.filename}` : '',
+      size: 'md',
+      content: `
+        <div class="import-summary">
+          <div><span class="subtle">Rows read</span><strong>${result.total}</strong></div>
+          <div><span class="subtle">Products added</span><strong class="text-ok">${result.created}</strong></div>
+          <div><span class="subtle">Skipped</span><strong class="${result.failures.length ? 'text-danger' : ''}">${result.failures.length}</strong></div>
+        </div>
+        ${result.failures.length ? `
+          <div class="import-failures">
+            <h3 class="subhead">Skipped rows</h3>
+            <ul>${failureRows}</ul>
+          </div>` : `<p class="hint">Every row was imported successfully.</p>`}
+      `,
+      footer: `<button class="btn primary" type="button" data-close>Done</button>`
+    });
+
+    if (result.created) {
+      UI.toast(`Imported ${result.created} product${result.created === 1 ? '' : 's'}${result.failures.length ? `, skipped ${result.failures.length}` : ''}.`);
+    } else {
+      UI.toast('No products were imported — check the skipped rows.', 'error');
+    }
+  }
+
   function refresh(root) {
     const box = root.querySelector('#products-table');
     const count = root.querySelector('#p-count');
@@ -264,6 +382,13 @@
       refresh(root);
     });
 
+    root.addEventListener('change', (e) => {
+      if (!e.target || e.target.id !== 'product-import') return;
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) importProducts(file);
+    });
+
     root.addEventListener('click', (e) => {
       const trigger = e.target.closest('[data-act]');
       if (!trigger) return;
@@ -271,7 +396,11 @@
       if (act === 'add') openForm(null);
       else if (act === 'edit') openForm(Store.getProduct(trigger.dataset.id));
       else if (act === 'delete') removeProduct(trigger.dataset.id);
-      else if (act === 'clear') {
+      else if (act === 'export') exportProducts();
+      else if (act === 'import') {
+        const input = root.querySelector('#product-import');
+        if (input) input.click();
+      } else if (act === 'clear') {
         filters.q = '';
         filters.category = 'all';
         filters.sort = 'name-asc';

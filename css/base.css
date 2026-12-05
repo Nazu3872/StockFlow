@@ -145,6 +145,10 @@ svg {
   color: var(--danger);
 }
 
+.text-ok {
+  color: var(--ok);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

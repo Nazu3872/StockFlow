@@ -89,7 +89,10 @@
             <h1>Orders</h1>
             <p>Create, progress and cancel customer orders. Stock updates automatically.</p>
           </div>
-          <button class="btn primary" type="button" data-act="new">${UI.icon('plus', 16)} Create order</button>
+          <div class="head-actions">
+            <button class="btn ghost" type="button" data-act="export-csv">${UI.icon('download', 16)} Export CSV</button>
+            <button class="btn primary" type="button" data-act="new">${UI.icon('plus', 16)} Create order</button>
+          </div>
         </div>
 
         <div class="card table-card">
@@ -382,6 +385,34 @@
     }
   }
 
+  function exportOrders() {
+    const orders = visibleOrders();
+    if (!orders.length) {
+      UI.toast('There are no orders to export.', 'error');
+      return;
+    }
+    const headers = ['Order No', 'Customer', 'Created', 'Status', 'Product', 'SKU', 'Qty', 'Unit Price', 'Line Total', 'Order Total'];
+    const rows = [];
+    orders.forEach((o) => {
+      o.items.forEach((item) => {
+        rows.push({
+          'Order No': o.orderNo,
+          'Customer': o.customer,
+          'Created': Utils.date(o.createdAt),
+          'Status': Store.STATUS[o.status].label,
+          'Product': item.name,
+          'SKU': item.sku,
+          'Qty': item.qty,
+          'Unit Price': item.price,
+          'Line Total': item.lineTotal,
+          'Order Total': o.total
+        });
+      });
+    });
+    CSV.download(`stockflow-orders-${CSV.stamp()}.csv`, CSV.toCsv(headers, rows));
+    UI.toast(`Exported ${orders.length} order${orders.length === 1 ? '' : 's'} to CSV.`);
+  }
+
   /* ---------------------------------------------------------------- bind */
 
   function bind(root) {
@@ -408,6 +439,7 @@
       const act = trigger.dataset.act;
       if (act === 'new') openCreate();
       else if (act === 'view') openDetails(trigger.dataset.id);
+      else if (act === 'export-csv') exportOrders();
       else if (act === 'reset') {
         filters.q = '';
         filters.status = 'all';

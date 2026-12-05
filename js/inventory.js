@@ -133,6 +133,7 @@
             <p>Adjust stock, tune thresholds and review every movement.</p>
           </div>
           <div class="head-actions">
+            <button class="btn ghost" type="button" data-act="export-csv">${UI.icon('download', 16)} Export CSV</button>
             <button class="btn ghost" type="button" data-goto="products">${UI.icon('box', 16)} Manage products</button>
           </div>
         </div>
@@ -311,6 +312,27 @@
     UI.toast(`${result.product.name}: ${delta > 0 ? '+' : ''}${delta} → ${result.product.stock} unit${result.product.stock === 1 ? '' : 's'}.`);
   }
 
+  function exportStockReport() {
+    const products = visibleProducts();
+    if (!products.length) {
+      UI.toast('There is no stock data to export.', 'error');
+      return;
+    }
+    const headers = ['Product', 'SKU', 'Category', 'On Hand', 'Threshold', 'Status', 'Unit Price', 'Stock Value'];
+    const rows = products.map((p) => ({
+      'Product': p.name,
+      'SKU': p.sku,
+      'Category': p.category,
+      'On Hand': p.stock,
+      'Threshold': p.lowStockThreshold,
+      'Status': p.stock === 0 ? 'Out of stock' : p.stock <= p.lowStockThreshold ? 'Low stock' : 'Healthy',
+      'Unit Price': p.price,
+      'Stock Value': Utils.round(p.price * p.stock)
+    }));
+    CSV.download(`stockflow-stock-report-${CSV.stamp()}.csv`, CSV.toCsv(headers, rows));
+    UI.toast(`Exported ${rows.length} stock row${rows.length === 1 ? '' : 's'} to CSV.`);
+  }
+
   function bind(root) {
     const search = root.querySelector('#i-search');
     search.addEventListener('input', Utils.debounce(() => {
@@ -339,6 +361,7 @@
       if (act === 'adjust' && product) openAdjust(product);
       else if (act === 'inc' && product) quickAdjust(product, 1);
       else if (act === 'dec' && product) quickAdjust(product, -1);
+      else if (act === 'export-csv') exportStockReport();
       else if (act === 'filter-low') {
         filters.state = 'low';
         refresh(root);
