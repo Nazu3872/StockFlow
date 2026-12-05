@@ -75,8 +75,14 @@
 
   function renderCurrent() {
     if (!current || !PAGES[current]) return;
-    view.innerHTML = PAGES[current].render();
-    PAGES[current].bind(view);
+    /* Bind events on a fresh wrapper so listeners from the previous render are
+       discarded with it. Binding to #view directly would stack a new handler
+       on every store update and fire actions multiple times. */
+    const host = document.createElement('div');
+    host.className = 'page-host';
+    host.innerHTML = PAGES[current].render();
+    view.replaceChildren(host);
+    PAGES[current].bind(host);
     updateChrome(current);
   }
 
