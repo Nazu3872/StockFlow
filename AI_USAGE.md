@@ -44,6 +44,11 @@ What I used: the VM harness, the in-memory storage shim and most assertions. I a
 
 What I used: several real bugs were surfaced and fixed (see section 5).
 
+### Prompt 8 — CSV bonus
+> "Add dependency-free CSV export and import to a vanilla JS app. Export products, a filtered stock report and orders with correct quoting for commas, quotes and newlines. For import, parse quoted fields, normalise headers, validate every row through the existing store rules, import valid rows, and show a summary of skipped rows with line numbers."
+
+What I used: the structure of `js/csv.js` (escape → toCsv → parse → download), the import result modal pattern, and the test cases. I tightened the header aliases, added the BOM for Excel, and routed every imported row through `Store.addProduct` instead of writing state directly.
+
 ---
 
 ## 2. Examples of AI-generated code I used
@@ -128,6 +133,8 @@ vm.runInContext('Store.init()', context);
 8. **Accessibility details.** Added a skip link, `aria-current` on navigation, `role="dialog"`/`aria-modal`, focus on the safest button in destructive confirms, keyboard activation for clickable order rows, and `aria-live` toasts.
 9. **Seed data made deterministic in shape.** The AI proposed random data; I fixed the catalogue, dates and order mix so the dashboard always demonstrates low-stock, out-of-stock, completed, shipped, processing, pending and cancelled states.
 10. **Pluralisation.** Fixed "1 units sold", "1 line(s)" and similar strings after seeing them in screenshots.
+11. **Render-scoped event listeners.** The page modules originally bound their click handlers to `#view`, which is never replaced. Every store update added another listener, so one click could export four files, open duplicate dialogs or run an action repeatedly. `renderCurrent()` now builds a fresh wrapper, binds to it and replaces the old one, so listeners are discarded with the previous page.
+12. **CSV import uses the store.** Import does not push objects into state directly; each row goes through `Store.addProduct`, so duplicate SKUs, invalid prices and bad stock values are rejected exactly as in the form, and every added product is logged in the activity trail.
 
 ---
 
@@ -136,7 +143,9 @@ vm.runInContext('Store.init()', context);
 ### Automated (business logic)
 `node tests/store.test.js` — 18 assertions against the real store module with an in-memory `localStorage`. It covers deductions, insufficient stock, duplicate lines, no partial deductions, idempotent cancellation through both cancellation paths, completed-order locking, invalid jumps, negative-stock prevention, movement/threshold history, validation, delete guards, revenue, ranking, reset and reload persistence.
 
-Result: `18 passed, 0 failed`.
+`node tests/csv.test.js` — 11 assertions against `js/csv.js`: escaping commas/quotes/newlines, BOM + CRLF output, quoted-field parsing, embedded newlines, header normalisation, BOM stripping, blank lines, short rows, empty input and an export → import round-trip.
+
+Result: `18 passed, 0 failed` and `11 passed, 0 failed`.
 
 ### Browser (UI and integration)
 Using the in-app Chromium browser against a local static server:
@@ -150,7 +159,8 @@ Using the in-app Chromium browser against a local static server:
 - Delete: deleted a test product and confirmed removal + activity entry.
 - Activity: filtered by "Orders" and confirmed only order events were shown.
 - Theme: toggled dark/light and verified the choice persisted in `localStorage`.
-- Responsive: rendered the app at 1440px (desktop) and 390px (mobile) widths and screenshotted both; checked the sidebar becomes off-canvas, tables hide secondary columns and stat cards reflow.
+- Responsive: rendered the app at 1440px (desktop), 820px (tablet) and 390px (mobile) widths and screenshotted each; checked the sidebar becomes off-canvas, tables hide secondary columns and stat cards reflow.
+- CSV: imported a 3-row valid file (11 → 14 products, "Import finished" summary); imported a mixed file where 1 row was valid and 5 were invalid → only the valid row was added and every skipped row was listed with its line number and reason; exported products, the stock report and orders and verified the generated filenames, one download per action and the success toasts.
 
 Screenshots in `screenshots/` were captured during these runs.
 
@@ -182,11 +192,12 @@ wrap.querySelector('[data-yes]').addEventListener('click', () => {
 
 Retested: cancellation moved SF-1007 to `cancelled`, restored stock 37 → 39, and wrote the `order.cancelled` activity entry.
 
-### Three more issues found while testing the AI output
+### Four more issues found while testing the AI output
 
 1. **Modal content collapsed to zero height.** The details dialog's item table was invisible. Flex children in a scrollable column with `overflow-x:auto` get an automatic minimum size of `0`, so `.table-wrap` shrank to 0px. Fixed with `.modal-body > * { flex: none; }`.
 2. **Duplicate modal ids during rapid actions.** Closing a dialog kept it in the DOM for 160ms for the fade-out, so a new dialog could coexist and `document.querySelector('#o-status')` targeted a stale element (one test attempted an update against the wrong order). Fixed by removing any existing backdrops immediately when a new modal opens.
 3. **Desktop menu button visible.** `.menu-btn { display:none }` in `layout.css` lost to `.icon-btn { display:inline-flex }` in `components.css` because both are single-class selectors and the latter loads later. Fixed with `.topbar .menu-btn`, which is also overridden correctly inside the mobile media query.
+4. **Duplicate event listeners stacked on every render.** Page modules bound handlers to the persistent `#view` element while only its inner HTML was replaced. Each store update or navigation added another handler, so with a few products imported, one "Export CSV" click downloaded the same file four times. Fixed by rendering each page into a fresh wrapper and binding there, so old listeners are dropped with the old DOM. Verified after repeated navigation: exactly one download and one toast per action.
 
 These were all caught by testing rather than assumption — the Node suite passed while the UI bugs remained, which is why browser-level checks were part of the process.
 

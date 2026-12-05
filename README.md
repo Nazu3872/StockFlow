@@ -50,6 +50,15 @@ No frameworks, no build step, no backend. Open `index.html` and it runs.
 - Timestamped audit trail for product create/update/delete, stock adjustments, threshold changes, order creation, status changes and cancellations.
 - Filter by category (products / inventory / orders / system) and grouped by date.
 
+### CSV export & import (bonus)
+- **Export products** from the Products page — a UTF-8 CSV (with BOM for Excel) of name, SKU, category, price, stock and low-stock threshold.
+- **Import products** from a CSV, with per-row validation and a result summary listing every skipped row, its line number and the reason.
+- **Export the stock report** from Inventory — respects the active search/stock filter and includes on-hand, threshold, status, unit price and stock value.
+- **Export orders** from Orders — respects the current search/status filter, one row per order line with order number, customer, date, status and totals.
+- A ready-to-use example lives at [`samples/products-sample.csv`](samples/products-sample.csv).
+- Import accepts `Product Name` + `SKU` as required columns; `Category`, `Price`, `Stock` and `Low Stock Threshold` are optional but still validated by the same store rules.
+- Duplicate SKUs, non-positive prices, missing categories and invalid stock numbers are skipped individually — valid rows still import.
+
 ### UI/UX
 - Responsive layout for desktop, tablet and mobile (off-canvas navigation on small screens).
 - Light and dark themes, remembered per browser.
@@ -85,14 +94,18 @@ StockFlow/
 │   ├── utils.js            Formatting, escaping, dates, debounce
 │   ├── store.js            State, persistence, business rules, seed data
 │   ├── ui.js               Icons, toasts, modal, confirm, empty states
+│   ├── csv.js              CSV build/parse/download helpers (no dependencies)
 │   ├── dashboard.js        Analytics derived from the store
-│   ├── products.js         Product CRUD, search/filter/sort
-│   ├── inventory.js        Stock adjustments, thresholds, history
-│   ├── orders.js           Order creation, details, lifecycle, cancel
+│   ├── products.js         Product CRUD, search/filter/sort, CSV import/export
+│   ├── inventory.js        Stock adjustments, thresholds, history, stock CSV
+│   ├── orders.js           Order creation, details, lifecycle, cancel, order CSV
 │   ├── activity.js         Audit log with filters
 │   └── app.js              Routing, theme, shared chrome, bootstrap
+├── samples/
+│   └── products-sample.csv Example product import file
 ├── tests/
-│   └── store.test.js       18 business-rule tests (Node)
+│   ├── store.test.js       18 business-rule tests (Node)
+│   └── csv.test.js         11 CSV parsing/escaping tests (Node)
 ├── screenshots/
 └── AI_USAGE.md
 ```
@@ -126,9 +139,10 @@ The workspace is seeded with 11 products, 6 orders, stock movements and activity
 
 ```bash
 node tests/store.test.js
+node tests/csv.test.js
 ```
 
-The suite loads the real `js/utils.js` and `js/store.js` in a Node VM with an in-memory `localStorage` shim and asserts the business rules:
+**Business rules** — `store.test.js` loads the real `js/utils.js` and `js/store.js` in a Node VM with an in-memory `localStorage` shim and asserts:
 
 - order creation deducts stock
 - insufficient stock rejects without side effects
@@ -146,6 +160,17 @@ The suite loads the real `js/utils.js` and `js/store.js` in a Node VM with an in
 - reset and reload persistence
 
 Expected output: `18 passed, 0 failed`.
+
+**CSV helpers** — `csv.test.js` loads `js/csv.js` in a Node VM and covers:
+
+- escaping commas, quotes and newlines
+- BOM and CRLF output
+- quoted-field parsing with escaped quotes and embedded newlines
+- header normalisation (`Product Name` → `product_name`) and BOM stripping
+- blank lines, short rows and empty input
+- export → import round-trip
+
+Expected output: `11 passed, 0 failed`.
 
 ---
 
@@ -210,6 +235,25 @@ Dashboard values are **never stored as counters** — they are recomputed from p
 
 ---
 
+## CSV format
+
+The product import expects a header row. Column names are matched case-insensitively and spaces become underscores, so `Product Name` and `product_name` are equivalent.
+
+| Column | Required | Notes |
+|---|---|---|
+| `Product Name` | yes | 2–80 characters |
+| `SKU` | yes | 3–20 letters, numbers or dashes; must be unique |
+| `Category` | yes | Any non-empty text |
+| `Price` | yes | Greater than 0 |
+| `Stock` | yes | Whole number, 0 or more |
+| `Low Stock Threshold` | yes | Whole number, 0 or more |
+
+Fields containing commas, quotes or newlines must be wrapped in double quotes, with inner quotes doubled (`"14"" sleeve"`). A sample file is provided at `samples/products-sample.csv`.
+
+Every row is validated through the same `Store.addProduct` rules as the form. Valid rows import even when other rows fail, and the result dialog lists each skipped line with the reason.
+
+---
+
 ## Screenshots
 
 **Products — desktop, light**
@@ -228,6 +272,10 @@ Dashboard values are **never stored as counters** — they are recomputed from p
 
 ![Order detail](screenshots/order-detail-dark.png)
 
+**Tablet dashboard (820px, off-canvas navigation)**
+
+![Tablet](screenshots/dashboard-tablet-light.png)
+
 **Mobile dashboard**
 
 ![Mobile](screenshots/dashboard-mobile-light.png)
@@ -244,7 +292,8 @@ The project was built with AI assistance. See [AI_USAGE.md](AI_USAGE.md) for the
 
 - Single-user, browser-local data. There is no server, authentication or multi-device sync.
 - Clearing site data removes the workspace (the demo can be re-seeded from the sidebar).
-- No CSV import/export (listed as an optional bonus) — data can still be inspected via DevTools → Application → Local Storage.
+- CSV export is a report/download, not a full backup: orders and stock history are not re-importable. Product import is the supported restore path.
+- Import matches products only by SKU uniqueness through the normal validation; it does not update existing products (duplicate SKUs are skipped and reported).
 
 ---
 
