@@ -10,8 +10,8 @@ No frameworks, no build step, no backend. Open `index.html` and it runs.
 
 ## Live demo
 
+- **Live site:** https://nazu3872.github.io/StockFlow/
 - **Repository:** https://github.com/Nazu3872/StockFlow
-- **Live site:** enable GitHub Pages → Settings → Pages → Branch `main`, folder `/ (root)`, then visit `https://nazu3872.github.io/StockFlow/`.
 
 ---
 
