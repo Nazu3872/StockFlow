@@ -15,6 +15,24 @@ No frameworks, no build step, no backend. Open `index.html` and it runs.
 
 ---
 
+## Requirement checklist
+
+| Brief requirement | Where it is implemented |
+|---|---|
+| Dashboard: products, orders, revenue, low stock, recent orders, top sellers, all dynamic | `js/dashboard.js`, `Store.stats()` in `js/store.js` |
+| Products: add, edit, delete, search, category filter, price/stock sort, validation | `js/products.js`, `validateProduct()` in `js/store.js` |
+| Inventory: view stock, increase/decrease, thresholds, low/out detection, history, never negative | `js/inventory.js`, `adjustStock()` / `setThreshold()` in `js/store.js` |
+| Orders: create, details, search/filter, status update, cancel | `js/orders.js` |
+| Order rules: stock check before deduction, no overselling, restore once, completed is final | `createOrderInternal()`, `cancelInternal()`, `setStatusInternal()` in `js/store.js` |
+| Activity log: product changes, inventory changes, order create/status/cancel, description + timestamp | `recordActivity()` in `js/store.js`, rendered by `js/activity.js` |
+| UI/UX: responsive desktop/tablet/mobile, loading + empty states, toasts, destructive confirmations | `css/*.css`, `js/ui.js`, skeleton in `index.html` |
+| Tech restrictions: HTML5, CSS3, vanilla ES6+, localStorage, Git | Classic scripts, no framework/bundler, `stockflow.v1` key, Git history |
+| AI policy: 5+ prompts, used code, modifications, testing, incorrect suggestion | `AI_USAGE.md` (8 prompts) |
+| Submission: repo, live link, README, AI_USAGE, screenshots | Live link above, 7 screenshots in `screenshots/` |
+| Bonus: smart low-stock alerts, CSV export, CSV import, dark mode | `js/csv.js`, `js/products.js`, `js/inventory.js`, `js/orders.js`, `js/app.js` |
+
+---
+
 ## Features
 
 ### Dashboard
