@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d6b45">
+  <title>StockFlow — Smart Inventory &amp; Order Management</title>
+  <meta name="description" content="StockFlow is a vanilla JavaScript inventory and order management workspace with live stock levels, order lifecycle rules and a full activity trail.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d6b45'/%3E%3Cpath d='M41 23c-3-2-14-3-14 3 0 5 14 3 14 9s-11 6-15 3' stroke='%23fff' stroke-width='4.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Skip to content</a>
+
+  <div class="app" id="app">
+    <aside class="sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SF</span>
+        <div class="brand-text">
+          <strong>StockFlow</strong>
+          <span>Inventory workspace</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <p class="nav-label">Workspace</p>
+        <button class="nav-item" type="button" data-nav="dashboard">
+          <span class="nav-ico" data-icon="grid"></span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="products">
+          <span class="nav-ico" data-icon="box"></span>
+          <span>Products</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="inventory">
+          <span class="nav-ico" data-icon="layers"></span>
+          <span>Inventory</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="orders">
+          <span class="nav-ico" data-icon="cart"></span>
+          <span>Orders</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="activity">
+          <span class="nav-ico" data-icon="pulse"></span>
+          <span>Activity log</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button class="btn ghost sm full" type="button" data-action="reset-demo">
+          <span data-icon="refresh"></span> Reset demo data
+        </button>
+        <p class="tiny subtle">Local-first · saved in this browser</p>
+      </div>
+    </aside>
+
+    <button class="scrim" type="button" data-action="close-nav" aria-label="Close navigation" tabindex="-1"></button>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" type="button" data-action="open-nav" aria-label="Open navigation">
+            <span data-icon="menu"></span>
+          </button>
+          <span class="topbar-date" id="today-label"></span>
+        </div>
+        <div class="topbar-right">
+          <button class="alert-pill" id="stock-alert" type="button" hidden></button>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+        </div>
+      </header>
+
+      <main id="view" class="view">
+        <div class="skeleton-page" aria-hidden="true">
+          <div class="sk sk-title"></div>
+          <div class="sk sk-sub"></div>
+          <div class="sk-grid">
+            <div class="sk sk-card"></div>
+            <div class="sk sk-card"></div>
+            <div class="sk sk-card"></div>
+            <div class="sk sk-card"></div>
+          </div>
+          <div class="sk-cols">
+            <div class="sk sk-block"></div>
+            <div class="sk sk-block"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-stack" role="status" aria-live="polite"></div>
+
+  <script src="js/utils.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/products.js" defer></script>
+  <script src="js/inventory.js" defer></script>
+  <script src="js/orders.js" defer></script>
+  <script src="js/activity.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
